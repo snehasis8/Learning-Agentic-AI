@@ -16,8 +16,8 @@
 
 | Weeks | What |
 |---|---|
-| **Sep 5–11** | **2.5** Durable state — Postgres checkpointer  ◀ *now* |
-| Sep 12–25 | **4.2** Subgraphs → **4.3** Multi-Agent (a supervisor over those subgraphs) |
+| Sep 5–21 | **2.5** Durable state — Postgres checkpointer ✅ *(ran long: 5 steps + exercise)* |
+| Sep 22–Oct 2 | **4.2** Subgraphs → **4.3** Multi-Agent (a supervisor over those subgraphs)  ◀ *now* |
 | Sep 26–Oct 2 | **4.4** Plan-and-Execute → **4.5** Reflection — and when each beats plain ReAct |
 | Oct 3–9 | **4.6** Long-Term Memory (Store vs checkpointer, side by side) + **4.1** Streaming |
 | Oct 10–16 | **4.8** A2A — protocol first: Agent Cards, task lifecycle, message/artifact model |
@@ -29,7 +29,7 @@ instead of waiting for a "week 11–12".
 
 ### This week — the durable-state block (one script that grows each session)
 
-- [ ] **2.5** Durable state — Postgres checkpointer (steps 1–5 done; exercise open)
+- [x] **2.5** Durable state — Postgres checkpointer (steps 1–5 + exercise done; stretch open) 👉 BLOCK 1 CLOSED
       Was one growing file, now split for size: shared Postgres wiring lives in
       `02-rag-memory/_pg.ts`; each step is its own standalone script + qa file —
       `05-durable-state-postgres.ts` (steps 1), `06-interrupt-in-subgraph.ts`
@@ -53,9 +53,15 @@ instead of waiting for a "week 11–12".
         write two children of one parent → one turn silently lost — observed);
         raw fix = per-thread promise queue, which only works in one process.
         Work app: thread_id = chat session id.
-  - [ ] Exercise: Chatbot with memory (in-memory AND pg-backed) 👉 YOU ARE HERE
-        Scaffold at `exercises/05-memory-chatbot.ts` (`--check` prints the expected
-        truths). Node logic, factory, and checks are yours.
+  - [x] Exercise: Chatbot with memory (in-memory AND pg-backed)
+        `exercises/05-memory-chatbot.ts` — Checks 1–4 written and passing against
+        BOTH savers from one unchanged `runScenario` (9 passed, 0 failed on the
+        second pg process). Check 4 tells "MemorySaver" from "pg, first run"
+        via `graph.checkpointer instanceof MemorySaver` — the object, not the
+        label. Same-thread race bit the exercise itself: Check 3's asks had to be
+        CREATED after the tells resolve, not merely awaited afterwards.
+        Still open: the stretch (prove a lost turn from the `checkpoints` table,
+        then stop losing it).
 
 > Own these cold by the end of the block: checkpointer vs Store · super-step commit
 > semantics · pending writes · `checkpoint_ns` for subgraphs · retention/deletion policy.

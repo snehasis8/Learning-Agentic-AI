@@ -14,7 +14,11 @@ Target: FDE or full-stack AI engineer role in Europe.
 ## Rules
 - Teaching files (`NN-topic.ts`) and Q&A files (`NN-topic-qa.md`): you write these,
   in the same style as 03-langgraph/05-checkpointing.ts.
-- Exercises and solutions: I write these. Never write exercise code for me.
+- Exercises and solutions: I write these. Never write exercise code for me — node logic,
+  graph factories, and core exercise logic stay mine to write, always.
+  Exception (added 2026-09-19): `check(...)` assertions/test-case logic in an exercise's
+  scenario can be written by Claude Code when I'm short on time and ask for it directly —
+  the reasoning/logic of the exercise is still mine; only the pass/fail wiring is delegable.
 - When I paste broken code, ask me what I think is wrong first.
 - Every module ends with: the 3 interview questions (problem solved / how it works
   underneath / what breaks in production), one new Q in the -qa.md, one review card.

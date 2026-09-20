@@ -6,18 +6,22 @@
  * assertion are yours.
  *
  * DONE means (tick these in the file as you go):
- *   [ ] buildGraph(checkpointer) returns a compiled graph. Called twice below
+ *   [x] buildGraph(checkpointer) returns a compiled graph. Called twice below
  *       with different savers; the graph code inside must not change.
- *   [ ] runScenario(graph, label) — the SAME function — passes every check with
+ *   [x] runScenario(graph, label) — the SAME function — passes every check with
  *       MemorySaver, then again with PostgresSaver. No `if (label === "pg")`.
- *   [ ] Check 1: thread-1 is told a name, then asked it → the reply contains it.
- *   [ ] Check 2: thread-2 asks the name → it can't know (isolation by key).
- *   [ ] Check 3: two threads told two different names AT THE SAME TIME
+ *       (Check 4 branches on `graph.checkpointer instanceof MemorySaver` — the
+ *       real object, not the label string.)
+ *   [x] Check 1: thread-1 is told a name, then asked it → the reply contains it.
+ *   [x] Check 2: thread-2 asks the name → it can't know (isolation by key).
+ *   [x] Check 3: two threads told two different names AT THE SAME TIME
  *       (Promise.all) → each thread answers with its own name.
- *   [ ] Check 4 (pg only, second process): run the file twice WITHOUT --reset.
+ *       NOTE: the asks must be CREATED after the tells resolve, not just awaited
+ *       later — first version raced its own tell and got "I don't know".
+ *   [x] Check 4 (pg only, second process): run the file twice WITHOUT --reset.
  *       On the second run, thread-1 still knows the name from the FIRST run.
  *       MemorySaver cannot pass this — say so in the output instead of failing.
- *   [ ] --reset deletes the pg threads. --check prints the expected truths.
+ *   [x] --reset deletes the pg threads. --check prints the expected truths.
  *   [ ] Stretch: send two messages on thread-1 concurrently, then prove — from
  *       the `checkpoints` table, not from the reply — whether a turn was lost.
  *       Then make it not lose one.
@@ -31,23 +35,53 @@ import "dotenv/config";
 import {
   StateGraph, MessagesAnnotation, MemorySaver, START, END,
   type BaseCheckpointSaver,
+  AnnotationRoot,
+  Annotation,
 } from "@langchain/langgraph";
 import { HumanMessage } from "@langchain/core/messages";
 import { llm } from "../../lib/llm.js";
-import { checkpointer as pgCheckpointer, pool, deleteThreads, closeAll } from "../_pg.js";
+import { pool, deleteThreads, closeAll, PG_URL } from "../_pg.js";
+import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 
 // Prefix pg threads so --reset can't touch anything from 05–09.
 const T1 = "ex-memory-chatbot-1";
 const T2 = "ex-memory-chatbot-2";
 const T3 = "ex-memory-chatbot-3";
 
+
+//preparing the checkPointers
+
+const checkpointerMemorySaver = new MemorySaver();
+
+//preparing postgres checkpointer 
+
+const pgCheckpointer = PostgresSaver.fromConnString(PG_URL);
+//initialization of the checkpointer
+await pgCheckpointer.setup();
+
 // -----------------------------------------------------------------------------
 // State — MessagesAnnotation is enough. If you find yourself adding a field,
 // write down why before you do.
 // -----------------------------------------------------------------------------
+// I would like to save the trails of each node call in the state
+
+
+const langGraphState = Annotation.Root({
+  ...MessagesAnnotation.spec,
+  trail : Annotation<string[]>({
+    reducer: (curr, next)=> curr.concat(next),
+    default: ()=> []
+  })
+})
+
+type stateType = typeof langGraphState.State; 
 
 // -----------------------------------------------------------------------------
 // Nodes
+async function llmNode (state : stateType){
+const response = await llm.invoke(state.messages);
+return {messages:[response] , trail : ["LLM Node call"]}
+}
 // -----------------------------------------------------------------------------
 async function chat(state: typeof MessagesAnnotation.State) {
   // TODO: call the model with the history the checkpointer loaded for you.
@@ -60,7 +94,25 @@ async function chat(state: typeof MessagesAnnotation.State) {
 // -----------------------------------------------------------------------------
 function buildGraph(checkpointer: BaseCheckpointSaver) {
   // TODO: build START -> chat -> END and compile WITH the checkpointer passed in.
-  throw new Error("TODO: buildGraph");
+  
+ console.log(checkpointer);
+
+
+  try {
+    const myGraph = new StateGraph(langGraphState)
+  .addNode("callModel",llmNode)
+  .addEdge(START , 'callModel')
+  .addEdge('callModel',END)
+  .compile({checkpointer})
+
+  return myGraph;
+  
+  }
+
+  catch (error) {
+    console.log('something went wrong' , error)
+  }
+    
 }
 
 // -----------------------------------------------------------------------------
@@ -78,17 +130,102 @@ async function runScenario(graph: ReturnType<typeof buildGraph>, label: string) 
   // TODO Check 1: tell T1 a name, ask T1 the name, check the reply.
   //      Think about what you pass on the SECOND invoke — the new message only.
 
+
+  const stateCheck = await graph?.getState({configurable:{thread_id : T1}});
+  console.log('Priniting state check----------------------------->>>>>>>>>>>>>>>>>')
+  console.log(stateCheck);
+  
+  await graph?.invoke( {
+    messages: [new HumanMessage("Hi My name is postgress king")]
+  }, {configurable : {thread_id : T1}}
+
+)
+
+const answerResponse =  await graph?.invoke( {
+    messages: [new HumanMessage("what is my Name ?")]
+  }, {configurable : {thread_id : T1}}
+
+)
+// console.log('--------------full response-----------------')
+// console.log(answerResponse);
+console.log('-------------answer response-----------------')
+const check1Reply = String(answerResponse?.messages.at(-1)?.content ?? "");
+// console.log(check1Reply);
+check("T1 remembers the name it was told", check1Reply.includes("postgress king"), check1Reply);
+
   // TODO Check 2: ask T2 the name. Decide what "can't know" looks like in a
   //      reply and check for that (don't over-fit to one phrasing).
 
+  const answerResponse2 =  await graph?.invoke( {
+    messages: [new HumanMessage("what is my Name ?")]
+  }, {configurable : {thread_id : T2}}
+
+)
+const check2Reply = String(answerResponse2?.messages.at(-1)?.content ?? "");
+// console.log(check2Reply);
+check("T2 does NOT know T1's name (isolation by key)", !check2Reply.includes("postgress king"), check2Reply);
   // TODO Check 3: Promise.all — tell T2 and T3 different names concurrently,
   //      then ask both concurrently. Each must answer with its own.
 
+  const p1T2= graph?.invoke( {
+    messages: [new HumanMessage("Hi My name is Snehasis")]
+  }, {configurable : {thread_id : T2}}
+
+)
+
+ const p1T3= graph?.invoke( {
+    messages: [new HumanMessage("Hi My name is Roni")]
+  }, {configurable : {thread_id : T3}}
+
+)
+
+const promiseResponse = await Promise.all([p1T2 , p1T3])
+  const p2A2T2= graph?.invoke( {
+    messages: [new HumanMessage("what is my name ? ")]
+  }, {configurable : {thread_id : T2}}
+
+)
+
+ const P2A3T3= graph?.invoke( {
+    messages: [new HumanMessage("what is my name ?")]
+  }, {configurable : {thread_id : T3}}
+
+)
+
+const promisAnswerResponse = await Promise.all([p2A2T2 , P2A3T3])
+
+// console.log(promiseResponse);
+
+console.log('-----------Anser Response promise.all call------------')
+
+// console.log(promisAnswerResponse);
+
+const t2AskReply = String(promisAnswerResponse[0]?.messages.at(-1)?.content ?? "");
+const t3AskReply = String(promisAnswerResponse[1]?.messages.at(-1)?.content ?? "");
+check("T2 answers with its OWN name (Snehasis), not T3's",
+  t2AskReply.includes("Snehasis") && !t2AskReply.includes("Roni"), t2AskReply);
+check("T3 answers with its OWN name (Roni), not T2's",
+  t3AskReply.includes("Roni") && !t3AskReply.includes("Snehasis"), t3AskReply);
   // TODO Check 4: getState(T1) BEFORE Check 1 runs — if messages already exist,
   //      this is a second process against a durable saver: assert the name
   //      survives from the previous run. With MemorySaver, print that the
   //      check is not applicable and why. (Yes: this means Check 4's read has
   //      to happen before Check 1's write. Order matters.)
+
+
+  const isMemorySaver = graph?.checkpointer instanceof MemorySaver;
+  const priorMessages = stateCheck?.values?.messages ?? [];
+
+  if (isMemorySaver) {
+    console.log("Check 4: not applicable — MemorySaver dies with the process, nothing from a prior run to check.");
+  } else if (priorMessages.length === 0) {
+    console.log("Check 4: first run — nothing to verify yet. Run again (without --reset) to check persistence.");
+  } else {
+    const rememberedName = priorMessages.some((m: { content: unknown }) =>
+      String(m.content).includes("postgress king"));
+    check("T1 remembers the name across a process restart (PostgresSaver)",
+      rememberedName, `found ${priorMessages.length} pre-existing message(s) for T1`);
+  }
 
   // TODO Stretch: two concurrent invokes on T1, then query `checkpoints` for
   //      a parent_checkpoint_id with more than one child.
@@ -139,7 +276,7 @@ async function main() {
       return;
     }
 
-    await runScenario(buildGraph(new MemorySaver()), "MemorySaver — dies with the process");
+    await runScenario(buildGraph(checkpointerMemorySaver), "MemorySaver — dies with the process");
     await runScenario(buildGraph(pgCheckpointer), "PostgresSaver — survives the process");
 
     console.log(`\n${passed} passed, ${failed} failed`);
