@@ -8,7 +8,7 @@
 
 ---
 
-## 🔴 ACTIVE TRACK — Durable State → Agent Composition (2026-09-05 → 2026-10-16)
+## 🔴 ACTIVE TRACK — Durable State → Agent Composition → Project v1 (2026-09-05 → 2026-10-30)
 
 > Set by **HANDOFF-2026-09-04.md**, which supersedes the ordering in LEARNING-PLAN.md.
 > The gap being closed: real agentic patterns and flow — composing agents, subgraphs,
@@ -16,20 +16,22 @@
 
 | Weeks | What |
 |---|---|
-| Sep 5–21 | **2.5** Durable state — Postgres checkpointer ✅ *(ran long: 5 steps + exercise)* |
+| Sep 5–21 | **2.5** Durable state — Postgres checkpointer ✅ *(Block 1 — ran long: 5 steps + exercise)* |
 | Sep 22–Oct 2 | **4.2** Subgraphs → **4.3** Multi-Agent (a supervisor over those subgraphs)  ◀ *now* |
-| Sep 26–Oct 2 | **4.4** Plan-and-Execute → **4.5** Reflection — and when each beats plain ReAct |
-| Oct 3–9 | **4.6** Long-Term Memory (Store vs checkpointer, side by side) + **4.1** Streaming |
-| Oct 10–16 | **4.8** A2A — protocol first: Agent Cards, task lifecycle, message/artifact model |
-| After | **2.4b** Elastic → **M.2–M.4** MCP → **W.1–W.3** widgets → **5.2/5.3** evals + reliability |
+| ~Oct 3–9 | **4.4** Plan-and-Execute → **4.5** Reflection — and when each beats plain ReAct |
+| ~Oct 10–16 | **4.6** Long-Term Memory (Store vs checkpointer, side by side) + **4.1** Streaming |
+| ~Oct 17–23 | 🎓 **Project v1** in `capstone/` — the same system brought to "done" |
+| ~Oct 24–30 | **4.8** A2A — protocol first: Agent Cards, task lifecycle, message/artifact model |
+| Nov → | **2.4b** Elastic → **M.2–M.4** MCP → **W.1–W.3** widgets → **5.2/5.3** evals + reliability → **5.4** deploy → CCA-F prep |
 
 Nothing in Phase 4 is skipped — every pattern gets built on the same evolving system,
 including the ones you'd reject in a design review. The capstone grows out of that code
-instead of waiting for a "week 11–12".
+instead of waiting for a "week 11–12" — it is **Project v1** in `capstone/` (see
+`capstone/README.md`), and it absorbs both mini-projects.
 
-### This week — the durable-state block (one script that grows each session)
+### Block 1 — durable state ✅ (Sep 5–21, one script that grew each session)
 
-- [x] **2.5** Durable state — Postgres checkpointer (steps 1–5 + exercise done; stretch open) 👉 BLOCK 1 CLOSED
+- [x] **2.5** Durable state — Postgres checkpointer (steps 1–5 + exercise done; stretch open)
       Was one growing file, now split for size: shared Postgres wiring lives in
       `02-rag-memory/_pg.ts`; each step is its own standalone script + qa file —
       `05-durable-state-postgres.ts` (steps 1), `06-interrupt-in-subgraph.ts`
@@ -65,6 +67,14 @@ instead of waiting for a "week 11–12".
 
 > Own these cold by the end of the block: checkpointer vs Store · super-step commit
 > semantics · pending writes · `checkpoint_ns` for subgraphs · retention/deletion policy.
+
+### Block 2 — composition (Sep 22–Oct 2) — the seed of Project v1
+
+- [ ] **4.2** Subgraphs — transformed-state variant, explicit parent↔child key mapping 👉 YOU ARE HERE
+  - [ ] Exercise: the 3.3 triage agent dropped into a parent graph with *different*
+        key names — forced schema mapping
+- [ ] **4.3** Multi-Agent — a supervisor over three agents built from the work app's real entities
+  - [ ] Exercise: three agents + supervisor — these become Project v1's first code
 
 ---
 
@@ -159,22 +169,24 @@ instead of waiting for a "week 11–12".
 > It lives in the ACTIVE TRACK at the top of this file, with its five steps.
 - [ ] **2.6** GraphRAG (Neo4j / FalkorDB)
   - [ ] Exercise: GraphRAG pipeline over a document set
-- [ ] 🏗️ Mini-Project: RAG Chatbot over documents (deploy + README + push)
+- 🔀 ~~🏗️ Mini-Project: RAG Chatbot over documents (deploy + README + push)~~
+      *Absorbed into **Project v1** (`capstone/`) — retrieval, deploy and README land there.*
 
 ## Phase 4 — Agentic Patterns (rest)
 - [ ] **4.1** Streaming
-- [ ] **4.2** Subgraphs
-- [ ] **4.3** Multi-Agent
+> **4.2** Subgraphs and **4.3** Multi-Agent → pulled forward as Block 2.
+> They live in the ACTIVE TRACK at the top of this file.
 - [ ] **4.4** Plan-and-Execute
 - [ ] **4.5** Reflection
 - [ ] **4.6** Long-Term Memory
-- [ ] **4.8** A2A — Agent-to-Agent protocol *(added 2026-09-05; scheduled Oct 10–16)*
+- [ ] **4.8** A2A — Agent-to-Agent protocol *(added 2026-09-05; scheduled ~Oct 24–30)*
       The third wire: MCP = agent↔**tool** · A2A = agent↔**agent** · AG-UI = agent↔**UI**.
       Protocol first, as with A.1 and M.1: Agent Cards, the task lifecycle, the
       message/artifact model. Design question to answer: *when does a subgraph become
       a separate A2A agent?* (different team / deployment cadence / trust boundary —
       otherwise keep it a subgraph). Expected as a requirement at work soon.
-- [ ] 🏗️ Mini-Project: Multi-Agent Research Assistant with React UI
+- 🔀 ~~🏗️ Mini-Project: Multi-Agent Research Assistant with React UI~~
+      *Absorbed into **Project v1** (`capstone/`) — supervisor + agents + AG-UI front end land there.*
 
 ## Phase 5 — Production & Deep Agents
 - [ ] **5.1** Deep Agents
@@ -190,7 +202,10 @@ instead of waiting for a "week 11–12".
 - [ ] **6.3** EU AI Act Basics
 
 ## Capstone
-- [ ] 🎓 Capstone Project — Personal Research Assistant (full agentic app)
+- [ ] 🎓 Capstone — **Project v1** in `capstone/`, built on the work app's domain (~Oct 17–23)
+      Definition of done: `capstone/README.md`. Absorbs both mini-projects.
+- 🔀 ~~🎓 Capstone Project — Personal Research Assistant (full agentic app)~~
+      *Superseded by Project v1.*
 
 ---
 

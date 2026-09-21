@@ -59,6 +59,7 @@ Every module follows this pattern:
 > **Why 2.6 matters**: GraphRAG is your biggest differentiator for European AI roles. Most engineers only know vector stores. Graph + vector hybrid is what enterprise clients actually need for complex document relationships. Remember the rule: **similarity questions → vector/search engine (Elastic); relationship/traversal questions → graph DB (Neo4j).**
 
 **Mini-Project** 🏗️: RAG Chatbot over documents — deploy it, write a README, push to GitHub
+> 🔀 *Absorbed into **Project v1** (`capstone/`) — retrieval, deploy and README land there. Kept here for reference.*
 
 ---
 
@@ -146,6 +147,7 @@ Docs: https://docs.ag-ui.com/introduction
 > **Why 4.7 matters**: MCP is becoming the standard for agent-tool communication. Your office project uses the **mcp-use** library and GitHub MCP. Understanding MCP from the protocol up means you can explain and extend it — not just use it as a black box. `mcp-use` is a LangChain-compatible wrapper, so it sits directly on the stack you're already learning; learn raw MCP first and the framework becomes obvious.
 
 **Mini-Project** 🏗️: Multi-Agent Research Assistant with React UI
+> 🔀 *Absorbed into **Project v1** (`capstone/`) — supervisor, agents and AG-UI front end land there. Kept here for reference.*
 
 ---
 
@@ -181,6 +183,11 @@ Docs: https://docs.ag-ui.com/introduction
 ---
 
 ## Capstone Project (Week 11-12)
+
+> ⚠️ **Superseded (2026-09-21) by Project v1 in `capstone/`**, built on the work app's domain
+> instead of a Personal Research Assistant. It grows block by block out of the active-track code
+> and absorbs both mini-projects. Growth plan and definition of done: `capstone/README.md`.
+> The original brief below is kept for reference.
 
 **Full Agentic Application** combining everything:
 
